@@ -546,8 +546,8 @@ function image_payload(string $folder, string $filename): array
     $filename = basename($filename);
 
     return [
-        'src' => image_full_url($folder, $filename),
-        'thumb' => image_thumbnail_url($folder, $filename, 800),
+        'src' => htmlspecialchars_decode(image_full_url($folder, $filename), ENT_QUOTES),
+        'thumb' => htmlspecialchars_decode(image_thumbnail_url($folder, $filename, 800), ENT_QUOTES),
         'filename' => htmlspecialchars($filename, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
     ];
 }

@@ -379,4 +379,12 @@ final class FunctionsTest extends TestCase
         $this->assertFalse(check_token(null, 'save'));
         $this->assertFalse(check_token('', 'save'));
     }
+
+    public function testImagePayloadUrlsAreNotHtmlEscaped(): void
+    {
+        $payload = image_payload(DEFAULT_IMAGEFOLDER, 'photo.webp');
+
+        $this->assertStringNotContainsString('&amp;', $payload['thumb']);
+        $this->assertStringContainsString('&w=800', $payload['thumb']);
+    }
 }

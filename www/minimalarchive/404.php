@@ -2,6 +2,7 @@
 if (!defined('minimalarchive')) {
     redirect('/');
 }
+http_response_code(404);
 ?>
 
 <!DOCTYPE html>
