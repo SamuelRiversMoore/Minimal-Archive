@@ -42,6 +42,15 @@ php server
 3. Head to `{your-url}/install`.
 4. Enjoy `{your-url}` on any device (+ keyboard navigation).
 
+### Nginx
+
+The `.htaccess` files only protect private data on Apache. On nginx, deny access to the folders that hold accounts, sessions and tokens:
+
+```nginx
+location ~ (^|/)\. { deny all; }
+location ~ ^/(var|minimalarchive/var)(/|$) { deny all; }
+```
+
 ## Usage
 1. Head to `{your-url}/edit` with your email and password.
 2. Edit everything.

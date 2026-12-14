@@ -19,6 +19,8 @@ session_start();
 include_once 'functions.php';
 include_once 'class_loader.php';
 
+protect_var_folder();
+
 // order matters
 new Router(array(
     array(

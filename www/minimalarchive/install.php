@@ -3,13 +3,7 @@ if (!defined('minimalarchive') || is_installed()) {
     redirect('/');
 }
 
-if (!isset($_POST['csrf_token'])) {
-    create_token();
-} else {
-    if (!check_token($_POST['csrf_token'], 'install')) {
-        create_token();
-    }
-}
+ensure_token();
 
 include_once(BASE_FOLDER . DS . 'engine' . DS . 'functions_install.php');
 ?>
@@ -53,14 +47,14 @@ if (!has_meta()) {
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="robots" content="noindex, nofollow">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title><?= translate('setup') ?></title>
     <?php
     if ($font = getFontByName("Arcadia Textbook")) {
         echo "<style>" . getFontStyle($font) . "</style>";
     }
     ?>
-    <link rel="stylesheet" href="<?= url('assets/css/install.css') ?>">
+    <link rel="stylesheet" href="<?= asset_url('assets/css/install.css') ?>">
 </head>
 
 <body>

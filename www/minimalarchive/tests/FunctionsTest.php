@@ -318,4 +318,65 @@ final class FunctionsTest extends TestCase
             remove_path($folder);
         }
     }
+
+    public static function exifOrientationProvider(): array
+    {
+        return [
+            'upright' => [1, [4, 2], [0, 0]],
+            'mirrored' => [2, [4, 2], [3, 0]],
+            'upside down' => [3, [4, 2], [3, 1]],
+            'flipped vertically' => [4, [4, 2], [0, 1]],
+            'transposed' => [5, [2, 4], [0, 0]],
+            'rotated clockwise' => [6, [2, 4], [1, 0]],
+            'transversed' => [7, [2, 4], [1, 3]],
+            'rotated counter clockwise' => [8, [2, 4], [0, 3]],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('exifOrientationProvider')]
+    public function testApplyExifOrientationMovesTopLeftPixel(int $orientation, array $expectedSize, array $expectedMarker): void
+    {
+        $image = imagecreatetruecolor(4, 2);
+        $marker = imagecolorallocate($image, 255, 0, 0);
+        imagesetpixel($image, 0, 0, $marker);
+
+        $oriented = apply_exif_orientation($image, $orientation);
+
+        $this->assertSame($expectedSize, [imagesx($oriented), imagesy($oriented)]);
+        $this->assertSame($marker, imagecolorat($oriented, $expectedMarker[0], $expectedMarker[1]));
+        $this->assertSame(orientation_swaps_dimensions($orientation), $expectedSize === [2, 4]);
+    }
+
+    public function testMemoryLimitInBytesParsesShorthand(): void
+    {
+        $previous = ini_get('memory_limit');
+        try {
+            ini_set('memory_limit', '256M');
+            $this->assertSame(256 * 1024 * 1024, memory_limit_in_bytes());
+            ini_set('memory_limit', '1G');
+            $this->assertSame(1024 ** 3, memory_limit_in_bytes());
+            ini_set('memory_limit', '-1');
+            $this->assertSame(-1, memory_limit_in_bytes());
+        } finally {
+            ini_set('memory_limit', $previous);
+        }
+    }
+
+    public function testHasMemoryToDecodeRejectsOversizedImages(): void
+    {
+        $previous = ini_get('memory_limit');
+        try {
+            ini_set('memory_limit', '256M');
+            $this->assertTrue(has_memory_to_decode(1000, 1000));
+            $this->assertFalse(has_memory_to_decode(20000, 20000));
+        } finally {
+            ini_set('memory_limit', $previous);
+        }
+    }
+
+    public function testCheckTokenRejectsMissingToken(): void
+    {
+        $this->assertFalse(check_token(null, 'save'));
+        $this->assertFalse(check_token('', 'save'));
+    }
 }

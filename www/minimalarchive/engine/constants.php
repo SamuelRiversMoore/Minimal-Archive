@@ -34,7 +34,6 @@ define('IMAGE_ORDER_FOLDER', VAR_FOLDER . DS . 'orders');
 define('DEFAULT_ACCOUNTFILE', VAR_FOLDER . DS . '.account');
 define('DEFAULT_SESSIONSFILE', VAR_FOLDER . DS . '.sessions');
 define('DEFAULT_LOGFILE', VAR_FOLDER . DS . 'debug.log');
-define('DEFAULT_CONFIGFILE', VAR_FOLDER . DS . '.config');
 
 define('ROOT_URL', trim(substr($_SERVER['SCRIPT_NAME'], 0, strrpos($_SERVER['SCRIPT_NAME'], '/')), '/'));
 
@@ -47,3 +46,19 @@ define('RATE_LIMIT_MAX_ATTEMPTS', 5);
 
 // Allowed HTML tags for contentEditable fields
 define('ALLOWED_HTML_TAGS', '<p><br><strong><em><u><span>');
+
+define('VAR_FOLDER_ACCESS_RULES', <<<'HTACCESS'
+<IfModule mod_authz_core.c>
+  Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+  Order allow,deny
+  Deny from all
+</IfModule>
+
+HTACCESS);
+
+define('MAX_UPLOADED_NAME_LENGTH', 200);
+
+define('GD_BYTES_PER_PIXEL', 5);
+define('GD_DECODE_WORKING_COPIES', 2);

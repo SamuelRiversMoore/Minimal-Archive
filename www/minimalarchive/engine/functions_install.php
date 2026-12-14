@@ -83,9 +83,7 @@ function create_accountfile($email, $password)
         if (file_exists(DEFAULT_ACCOUNTFILE)) {
             throw new Exception("account_exists", 1);
         }
-        if (!file_exists(VAR_FOLDER)) {
-            mkdir(VAR_FOLDER, 0755, true);
-        }
+        ensure_var_folder();
         $hashedPass = password_hash($password, PASSWORD_DEFAULT);
         $hashedEmail = password_hash($email, PASSWORD_DEFAULT);
         $file = fopen(DEFAULT_ACCOUNTFILE, "w");
@@ -154,23 +152,6 @@ function create_imagefolder()
 }
 
 /**
- * Create config file with auth keys
- * @return [type] [description]
- */
-function create_config()
-{
-    try {
-        if (!file_exists(VAR_FOLDER)) {
-            mkdir(VAR_FOLDER, 0755, true);
-        }
-        $file = fopen(DEFAULT_CONFIGFILE, "w");
-        fwrite($file, 'SECRET' . ': ' . bin2hex(random_bytes(254)));
-    } catch (Exception $e) {
-        throw $e;
-    }
-}
-
-/**
  * Process installation form, creating folders and files.
  * Deletes created files on failure.
  * @param  array $args
@@ -189,7 +170,6 @@ function process_form($args)
                 $form[$file]['name'] = $correctFilename ? $correctFilename : $form[$file]['name'];
             }
         }
-        create_config();
         create_accountfile($form['email'], $form['password']);
         create_metafile($form);
         create_imagefolder();

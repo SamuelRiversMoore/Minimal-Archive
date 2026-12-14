@@ -203,7 +203,7 @@ class Editor {
    * No-ops if a save is already in flight.
    */
   actionSave() {
-    if (this._isSaving) return;
+    if (this._isSaving || this._refuseWhileUploading()) return;
     const state = this._collectCurrentState();
     if (!areObjectsEqual(state, this._backup)) {
       this._saveData(state);
@@ -215,10 +215,20 @@ class Editor {
    * No-ops if a save is already in flight.
    */
   actionCancel() {
-    if (this._isSaving) return;
+    if (this._isSaving || this._refuseWhileUploading()) return;
     if (!areObjectsEqual(this._collectCurrentState(), this._backup)) {
       this._saveData(this._cloneState(this._backup));
     }
+  }
+
+  _hasPendingUploads() {
+    return this._activeUploads > 0 || this._uploadQueue.length > 0;
+  }
+
+  _refuseWhileUploading() {
+    if (!this._hasPendingUploads()) return false;
+    Toast.show("Wait for uploads to finish before saving.", "info");
+    return true;
   }
 
   /**

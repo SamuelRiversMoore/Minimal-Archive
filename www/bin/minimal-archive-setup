@@ -7,6 +7,8 @@ function error(string $message): void
     exit(1);
 }
 
+require_once __DIR__ . '/../minimalarchive/engine/constants.php';
+
 $scriptDir  = __DIR__;
 $packageDir = dirname($scriptDir);
 $projectRoot = findProjectRoot($scriptDir);
@@ -47,6 +49,15 @@ if (!is_dir($projectRoot . '/var')) {
     }
 } else {
     echo "  var/ already exists, skipping\n";
+}
+
+$varAccessFile = $projectRoot . '/var/.htaccess';
+if (is_dir($projectRoot . '/var') && !file_exists($varAccessFile)) {
+    if (@file_put_contents($varAccessFile, VAR_FOLDER_ACCESS_RULES) === false) {
+        $errors[] = "Failed to protect var/ with an .htaccess file";
+    } else {
+        echo "  Protected var/ with .htaccess\n";
+    }
 }
 
 if (!empty($errors)) {

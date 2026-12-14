@@ -82,7 +82,8 @@ phpunit.phar
 /www/minimalarchive/phpunit
 build/
 
-assets/images
-images
-var
-meta.txt
+/www/assets/images/*
+/www/images/
+/www/var/
+/www/minimalarchive/var/
+/www/meta.txt

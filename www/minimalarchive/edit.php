@@ -5,13 +5,7 @@ if (!defined('minimalarchive') || !is_installed()) {
 if (!has_meta()) {
     redirect('/install');
 }
-if (!isset($_POST['csrf_token'])) {
-    create_token();
-} else {
-    if (!check_token($_POST['csrf_token'], 'edit')) {
-        create_token();
-    }
-}
+ensure_token();
 
 $clientIp = $_SERVER['REMOTE_ADDR'] ?? null;
 if ($clientIp) {
@@ -63,14 +57,14 @@ unset($_POST);
     <head>
         <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
         <meta name="robots" content="noindex, nofollow">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title><?= translate('editor_title') ?></title>
         <?php
         if ($font = getFontByName("Arcadia Textbook")) {
             echo "<style>" . getFontStyle($font) . "</style>";
         }
         ?>
-        <link rel="stylesheet" href="<?= url('assets/css/install.css') ?>">
+        <link rel="stylesheet" href="<?= asset_url('assets/css/install.css') ?>">
     </head>
 
     <body>
@@ -143,11 +137,11 @@ if ($access_granted):
         <title>Edit - <?= $title; ?></title>
         <meta name="color-scheme" content="light only">
         <meta name="robots" content="noindex, nofollow">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <?php if ($favicon): ?>
         <link rel="icon" type="image/png" href="<?= url($favicon) ?>" />
         <?php endif; ?>
-        <link rel="stylesheet" href="<?= url('assets/css/edit.css') ?>" type="text/css" media="screen" />
+        <link rel="stylesheet" href="<?= asset_url('assets/css/edit.css') ?>" type="text/css" media="screen" />
         <?php
         if ($fonts && count($fonts)) {
             echo "<style>" . getFontsStylesheet($fonts) . "</style>";
@@ -233,27 +227,27 @@ if ($access_granted):
                             <label class="dock-tool__head" for="file-input">
                                 <span class="dock-tool__icon" aria-hidden="true">＋</span>
                             </label>
-                            <span class="dock-tool__control dock-tool__label"><?= translate('add_images') ?></span>
-                            <input id="file-input" type="file" name="image_upload" multiple accept='image/*' />
+                            <span id="file-input-label" class="dock-tool__control dock-tool__label"><?= translate('add_images') ?></span>
+                            <input id="file-input" aria-labelledby="file-input-label" type="file" name="image_upload" multiple accept='image/*' />
                         </div>
 
                         <div class="dock-tool dock-tool--color">
                             <label class="dock-tool__head" for="bg_color">
-                                <input type="color" id="bg_color" name="bg_color" value="<?= $bgcolor ?>">
+                                <input type="color" id="bg_color" aria-labelledby="bg_color-label" name="bg_color" value="<?= $bgcolor ?>">
                             </label>
-                            <span class="dock-tool__control dock-tool__label"><?= translate('background_color') ?></span>
+                            <span id="bg_color-label" class="dock-tool__control dock-tool__label"><?= translate('background_color') ?></span>
                         </div>
 
                         <div class="dock-tool dock-tool--color">
                             <label class="dock-tool__head" for="text_color">
-                                <input type="color" id="text_color" name="text_color" value="<?= $textcolor ?>">
+                                <input type="color" id="text_color" aria-labelledby="text_color-label" name="text_color" value="<?= $textcolor ?>">
                             </label>
-                            <span class="dock-tool__control dock-tool__label"><?= translate('text_color') ?></span>
+                            <span id="text_color-label" class="dock-tool__control dock-tool__label"><?= translate('text_color') ?></span>
                         </div>
 
                         <div class="dock-tool dock-tool--font">
                             <label class="dock-tool__head" for="font_family">
-                                <select name="font_family" id="font_family">
+                                <select name="font_family" id="font_family" aria-labelledby="font_family-label">
                                     <?php
                                     $i = -1;
                                     while (++$i < count($fonts)) {
@@ -262,18 +256,18 @@ if ($access_granted):
                                     } ?>
                                 </select>
                             </label>
-                            <span class="dock-tool__control dock-tool__label"><?= translate('font_family') ?></span>
+                            <span id="font_family-label" class="dock-tool__control dock-tool__label"><?= translate('font_family') ?></span>
                         </div>
 
                         <div class="dock-tool dock-tool--sort">
                             <label class="dock-tool__head" for="sort_order">
-                                <select name="sort_order" id="sort_order">
+                                <select name="sort_order" id="sort_order" aria-labelledby="sort_order-label">
                                     <option value="asc" <?= $sortorder === 'asc' ? "selected='selected'" : '' ?>><?= translate('sort_ascending') ?></option>
                                     <option value="desc" <?= $sortorder === 'desc' ? "selected='selected'" : '' ?>><?= translate('sort_descending') ?></option>
                                     <option value="custom" <?= $sortorder === 'custom' ? "selected='selected'" : '' ?>><?= translate('sort_custom') ?></option>
                                 </select>
                             </label>
-                            <span class="dock-tool__control dock-tool__label"><?= translate('sort_order') ?></span>
+                            <span id="sort_order-label" class="dock-tool__control dock-tool__label"><?= translate('sort_order') ?></span>
                         </div>
                     </div>
                 </div>
@@ -313,7 +307,7 @@ if ($access_granted):
         <?php
         }
         ?>
-        <script src="<?= url('assets/js/edit.js') ?>"></script>
+        <script src="<?= asset_url('assets/js/edit.js') ?>"></script>
     </body>
 
     </html>

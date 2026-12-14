@@ -39,11 +39,11 @@ try {
         <meta property="og:image" content="<?= url($socialimage) ?>">
     <?php endif; ?>
     <meta property="og:url" content="<?= url() ?>">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <?php if ($favicon): ?>
         <link rel="icon" type="image/png" href="<?= url($favicon) ?>" />
     <?php endif; ?>
-    <link rel="stylesheet" href="<?= url('assets/css/index.css') ?>" type="text/css" media="screen" />
+    <link rel="stylesheet" href="<?= asset_url('assets/css/index.css') ?>" type="text/css" media="screen" />
     <?php
     if ($font = getFontByName(first_font_family($fontfamily))) {
         echo "<style>" . getFontStyle($font) . "</style>";
@@ -104,7 +104,7 @@ try {
     <?php
     }
     ?>
-    <script src="<?= url('assets/js/index.js') ?>"></script>
+    <script src="<?= asset_url('assets/js/index.js') ?>"></script>
 </body>
 
 </html>

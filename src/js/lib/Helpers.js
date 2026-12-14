@@ -192,7 +192,7 @@ export const isFunction = (input) => {
 };
 
 export const isHexColor = (input) => {
-  const regex = new RegExp(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/);
+  const regex = new RegExp(/^#([A-Fa-f0-9]{3,4}|[A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$/);
   return regex.test(input);
 };
 

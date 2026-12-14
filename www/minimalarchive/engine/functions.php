@@ -566,38 +566,21 @@ function create_thumbnail(string $source, string $destination, int $maxWidth = 8
         return false;
     }
 
-    $width = (int) $info[0];
-    $height = (int) $info[1];
+    $orientation = image_exif_orientation($source, (int) ($info[2] ?? 0));
+    $displayedWidth = orientation_swaps_dimensions($orientation) ? (int) $info[1] : (int) $info[0];
     $maxWidth = max(1, $maxWidth);
-    if ($width <= $maxWidth) {
+    if ($displayedWidth <= $maxWidth) {
         // The original is already small enough; let the endpoint serve it.
         return false;
     }
 
-    $type = (int) ($info[2] ?? 0);
-    $image = false;
-    if ($type === IMAGETYPE_JPEG && function_exists('imagecreatefromjpeg')) {
-        $image = @imagecreatefromjpeg($source);
-    } elseif ($type === IMAGETYPE_PNG && function_exists('imagecreatefrompng')) {
-        $image = @imagecreatefrompng($source);
-    } elseif ($type === IMAGETYPE_GIF && function_exists('imagecreatefromgif')) {
-        $image = @imagecreatefromgif($source);
-    } elseif ($type === IMAGETYPE_BMP && function_exists('imagecreatefrombmp')) {
-        $image = @imagecreatefrombmp($source);
-    } elseif ($type === IMAGETYPE_WEBP && function_exists('imagecreatefromwebp')) {
-        $image = @imagecreatefromwebp($source);
-    } elseif (defined('IMAGETYPE_AVIF') && $type === IMAGETYPE_AVIF && function_exists('imagecreatefromavif')) {
-        $image = @imagecreatefromavif($source);
-    }
-
+    $image = load_oriented_image($source, $info, $orientation);
     if (!$image) {
         return false;
     }
 
-    if (function_exists('imagepalettetotruecolor')) {
-        @imagepalettetotruecolor($image);
-    }
-
+    $width = imagesx($image);
+    $height = imagesy($image);
     $newWidth = $maxWidth;
     $newHeight = max(1, (int) round($height * ($newWidth / $width)));
     $thumbnail = imagecreatetruecolor($newWidth, $newHeight);
@@ -630,43 +613,124 @@ function convert_image_to_webp(string $source, string $destination, int $quality
     }
 
     $info = @getimagesize($source);
-    if (!$info || !isset($info[2])) {
+    if (!$info || !in_array($info[2] ?? null, [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_BMP], true)) {
         return false;
     }
 
-    $image = false;
-    switch ($info[2]) {
-        case IMAGETYPE_JPEG:
-            if (function_exists('imagecreatefromjpeg')) {
-                $image = @imagecreatefromjpeg($source);
-            }
-            break;
-        case IMAGETYPE_PNG:
-            if (function_exists('imagecreatefrompng')) {
-                $image = @imagecreatefrompng($source);
-                if ($image) {
-                    imagepalettetotruecolor($image);
-                    imagealphablending($image, true);
-                    imagesavealpha($image, true);
-                }
-            }
-            break;
-        case IMAGETYPE_BMP:
-            if (function_exists('imagecreatefrombmp')) {
-                $image = @imagecreatefrombmp($source);
-            }
-            break;
-    }
-
+    $image = load_oriented_image($source, $info, image_exif_orientation($source, (int) $info[2]));
     if (!$image) {
         return false;
     }
+    imagealphablending($image, true);
+    imagesavealpha($image, true);
 
     $quality = max(0, min(100, $quality));
     $ok = @imagewebp($image, $destination, $quality);
     unset($image);
 
     return $ok && is_file($destination) && filesize($destination) > 0;
+}
+
+function load_oriented_image(string $source, array $info, int $orientation = 1): GdImage|false
+{
+    if (!has_memory_to_decode((int) ($info[0] ?? 0), (int) ($info[1] ?? 0))) {
+        return false;
+    }
+
+    $decoders = [
+        IMAGETYPE_JPEG => 'imagecreatefromjpeg',
+        IMAGETYPE_PNG => 'imagecreatefrompng',
+        IMAGETYPE_GIF => 'imagecreatefromgif',
+        IMAGETYPE_BMP => 'imagecreatefrombmp',
+        IMAGETYPE_WEBP => 'imagecreatefromwebp',
+    ];
+    if (defined('IMAGETYPE_AVIF')) {
+        $decoders[IMAGETYPE_AVIF] = 'imagecreatefromavif';
+    }
+
+    $decoder = $decoders[(int) ($info[2] ?? 0)] ?? null;
+    if (!$decoder || !function_exists($decoder)) {
+        return false;
+    }
+
+    $image = @$decoder($source);
+    if (!$image) {
+        return false;
+    }
+
+    if (function_exists('imagepalettetotruecolor')) {
+        @imagepalettetotruecolor($image);
+    }
+
+    return apply_exif_orientation($image, $orientation);
+}
+
+function image_exif_orientation(string $source, int $imageType): int
+{
+    if ($imageType !== IMAGETYPE_JPEG || !function_exists('exif_read_data')) {
+        return 1;
+    }
+
+    $exif = @exif_read_data($source);
+    $orientation = (int) ($exif['Orientation'] ?? 1);
+
+    return $orientation >= 1 && $orientation <= 8 ? $orientation : 1;
+}
+
+function orientation_swaps_dimensions(int $orientation): bool
+{
+    return $orientation >= 5;
+}
+
+function apply_exif_orientation(GdImage $image, int $orientation): GdImage
+{
+    if (in_array($orientation, [2, 7], true)) {
+        imageflip($image, IMG_FLIP_HORIZONTAL);
+    }
+    if (in_array($orientation, [4, 5], true)) {
+        imageflip($image, IMG_FLIP_VERTICAL);
+    }
+
+    $counterClockwiseAngle = match ($orientation) {
+        3 => 180,
+        5, 6, 7 => -90,
+        8 => 90,
+        default => 0,
+    };
+    if ($counterClockwiseAngle === 0) {
+        return $image;
+    }
+
+    return imagerotate($image, $counterClockwiseAngle, 0) ?: $image;
+}
+
+function has_memory_to_decode(int $width, int $height): bool
+{
+    $limit = memory_limit_in_bytes();
+    if ($limit < 0) {
+        return true;
+    }
+
+    $estimatedBytes = $width * $height * GD_BYTES_PER_PIXEL * GD_DECODE_WORKING_COPIES;
+
+    return memory_get_usage() + $estimatedBytes < $limit;
+}
+
+function memory_limit_in_bytes(): int
+{
+    $limit = trim((string) ini_get('memory_limit'));
+    if ($limit === '' || $limit === '-1') {
+        return -1;
+    }
+
+    $value = (int) $limit;
+
+    return match (strtolower(substr($limit, -1))) {
+        'g' => $value * 1024 ** 3,
+        'm' => $value * 1024 ** 2,
+        'k' => $value * 1024,
+        default => $value,
+    };
 }
 
 /**
@@ -760,14 +824,15 @@ function save_file(array $file, ?string $name, string $folder = VAR_FOLDER, bool
     $filename = $name ?: $file['name'];
     $basename = basename($filename);
     $extension = pathinfo($basename, PATHINFO_EXTENSION);
-    $name = pathinfo($basename, PATHINFO_FILENAME);
+    $safeName = substr(sanitize_filename(pathinfo($basename, PATHINFO_FILENAME)), 0, MAX_UPLOADED_NAME_LENGTH);
 
     if ($overwrite) {
         $correctFilename = $filename;
     } else {
-        $correctFilename = file_exists($folder . DS . $basename)
-            ? sanitize_filename($name) . '_' . bin2hex(random_bytes(4)) . '.' . $extension
-            : sanitize_filename($basename);
+        $correctFilename = $safeName . '.' . $extension;
+        if (file_exists($folder . DS . $correctFilename)) {
+            $correctFilename = $safeName . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
+        }
     }
 
     if (!move_uploaded_file($file['tmp_name'], $folder . DS . $correctFilename)) {
@@ -918,6 +983,18 @@ function check_password($password)
     return true;
 }
 
+function has_token(string $filename = '.token'): bool
+{
+    return file_exists(VAR_FOLDER . DS . $filename);
+}
+
+function ensure_token(): void
+{
+    if (!has_token()) {
+        create_token();
+    }
+}
+
 function get_token(string $form_name, string $filename = '.token'): string
 {
     $file = VAR_FOLDER . DS . $filename;
@@ -936,10 +1013,11 @@ function get_token(string $form_name, string $filename = '.token'): string
  */
 function check_token(?string $token, ?string $form_name): bool
 {
-    if (!$token) {
+    $expected = get_token((string) $form_name);
+    if (!$token || $expected === '') {
         return false;
     }
-    return $token === get_token($form_name);
+    return hash_equals($expected, $token);
 }
 
 /**
@@ -948,9 +1026,7 @@ function check_token(?string $token, ?string $form_name): bool
 function create_token(string $filename = '.token'): bool
 {
     try {
-        if (!file_exists(VAR_FOLDER)) {
-            mkdir(VAR_FOLDER, 0755, true);
-        }
+        ensure_var_folder();
         $file = fopen(VAR_FOLDER . DS . $filename, "w");
         fwrite($file, bin2hex(random_bytes(32)) . "\n");
         fclose($file);
@@ -1043,11 +1119,8 @@ function getindex_sessionbykey($id, $key, $sessions)
  */
 function add_session($id, $key)
 {
-    $dir = VAR_FOLDER;
     $filename = DEFAULT_SESSIONSFILE;
-    if (!file_exists($dir)) {
-        mkdir($dir, 0755, true);
-    }
+    ensure_var_folder();
 
     $fp = fopen($filename, 'c+');
     if (!flock($fp, LOCK_EX)) {
@@ -1083,13 +1156,27 @@ function add_session($id, $key)
 
 function get_sessions(): array
 {
-    if (!file_exists(VAR_FOLDER)) {
-        mkdir(VAR_FOLDER, 0755, true);
-    }
+    ensure_var_folder();
     if (file_exists(DEFAULT_SESSIONSFILE)) {
         return parse_sessions(file_get_contents(DEFAULT_SESSIONSFILE));
     } else {
         return [];
+    }
+}
+
+function ensure_var_folder(): void
+{
+    if (!is_dir(VAR_FOLDER)) {
+        mkdir(VAR_FOLDER, 0755, true);
+    }
+    protect_var_folder();
+}
+
+function protect_var_folder(): void
+{
+    $accessFile = VAR_FOLDER . DS . '.htaccess';
+    if (is_dir(VAR_FOLDER) && !file_exists($accessFile)) {
+        @file_put_contents($accessFile, VAR_FOLDER_ACCESS_RULES);
     }
 }
 
@@ -1165,7 +1252,9 @@ function uninstall(bool $deleteimages = false)
     }
 
     if (true === $deleteimages) {
-        $imagesdir = $meta && count($meta) && array_key_exists('imagesfolder', $meta) ? ROOT_FOLDER . DS . $meta['imagesfolder'] : DEFAULT_IMAGEFOLDER;
+        $imagesdir = $meta && array_key_exists('imagesfolder', $meta)
+            ? ROOT_FOLDER . DS . sanitize_image_folder(htmlspecialchars_decode($meta['imagesfolder'], ENT_QUOTES))
+            : DEFAULT_IMAGEFOLDER;
 
         $files = glob($imagesdir . DS . '{,.}[!.,!..]*', GLOB_BRACE);
         foreach ($files as $file) {
@@ -1552,7 +1641,7 @@ function json_response(?string $message = 'Error', ?int $code = 500, mixed $data
 
 function login(?string $clientIp = null)
 {
-    if (isset($_POST['email']) && isset($_POST['password']) && check_token($_POST['csrf_token'], 'edit')) {
+    if (isset($_POST['email']) && isset($_POST['password']) && check_token($_POST['csrf_token'] ?? null, 'edit')) {
         if (check_credentials($_POST['email'], $_POST['password']) === true) {
             // Prevent session fixation: issue a fresh session ID on login.
             session_regenerate_id(true);
@@ -1689,7 +1778,7 @@ function reset_rate_limit(string $email, ?string $clientIp = null): void
     }
 
     try {
-        $content = file_get_contents($fp) ?: '';
+        $content = stream_get_contents($fp) ?: '';
         rewind($fp);
         $data = $content ? json_decode($content, true) : [];
         if (!is_array($data)) {
@@ -1737,4 +1826,12 @@ function cleanup_stale_entries(array $data, int $now): array
     }
 
     return $data;
+}
+
+function asset_url(string $path): string
+{
+    $file = ROOT_FOLDER . DS . str_replace('/', DS, ltrim($path, '/'));
+    $version = @filemtime($file);
+
+    return url($path) . ($version ? '?v=' . $version : '');
 }
