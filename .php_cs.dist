@@ -1,8 +1,18 @@
 <?php
-return PhpCsFixer\Config::create()
-->setRules([
-    '@PSR2' => true,
-    'concat_space' => ['spacing' => 'one'],
-    'no_unused_imports' => true,
-    'method_argument_space' => false,
-]);
+
+$finder = PhpCsFixer\Finder::create()
+    ->in([
+        __DIR__ . '/www/minimalarchive',
+        __DIR__ . '/www/bin',
+    ])
+    ->exclude(['var', 'vendor'])
+    ->name('*.php');
+
+return (new PhpCsFixer\Config())
+    ->setRules([
+        '@PSR2' => true,
+        'concat_space' => ['spacing' => 'one'],
+        'no_unused_imports' => true,
+        'method_argument_space' => false,
+    ])
+    ->setFinder($finder);

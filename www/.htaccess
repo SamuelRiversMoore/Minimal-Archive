@@ -1,11 +1,21 @@
 # Minimal-Archive .htaccess
-Options All -Indexes
+Options -Indexes
+
+<IfModule mod_authz_core.c>
+  # Defense in depth: never serve dotfiles.
+  <FilesMatch "^\.">
+    Require all denied
+  </FilesMatch>
+</IfModule>
 
 # rewrite rules
 <IfModule mod_rewrite.c>
 
-# If in subfolder
 RewriteEngine on
+
+# Never serve dotfiles or internal state (accounts, sessions, tokens).
+RewriteRule (^|/)\. - [F,L]
+RewriteRule ^(?:var|minimalarchive/var)(?:/|$) - [F,L]
 
 # HTTPS
 RewriteCond %{HTTP_HOST} ^www\. [NC,OR]
@@ -30,20 +40,20 @@ RewriteRule ^(.*) index.php [L]
   Header always set Referrer-Policy strict-origin-when-cross-origin
 
   #Transport Security
-  Header set Strict-Transport-Security "max-age=631138519; includeSubDomains"
+  Header set Strict-Transport-Security "max-age=31536000"
 
   #Content Security Policy
   Header unset Content-Security-Policy
   #Add the entire CSP key value pairs that you want below is just default-src
-  Header add Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src * 'self' data: about: blob:; script-src 'self' 'unsafe-inline'; frame-src 'self';  connect-src 'self'; worker-src 'self';
+  Header add Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; script-src 'self'; frame-src 'none'; connect-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
 
   #This opens support to older browsers that support X-Content-Security-Policy but not Content-Security-Policy
   Header unset X-Content-Security-Policy
-  Header add X-Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src * 'self' data: about: blob:; script-src 'self' 'unsafe-inline'; frame-src 'self';  connect-src 'self'; worker-src 'self';
+  Header add X-Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; script-src 'self'; frame-src 'none'; connect-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
 
   #This opens support to older browsers that support X-WebKit-CSP but not Content-Security-Policy
   Header unset X-WebKit-CSP
-  Header add X-WebKit-CSP "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src * 'self' data: about: blob:; script-src 'self' 'unsafe-inline'; frame-src 'self';  connect-src 'self'; worker-src 'self';
+  Header add X-WebKit-CSP "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; script-src 'self'; frame-src 'none'; connect-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'"
 </IfModule>
 
 <IfModule mod_filter.c>
@@ -84,22 +94,24 @@ RewriteRule ^(.*) index.php [L]
 
 #DISABLE CACHING
 <IfModule mod_headers.c>
-  Header set Cache-Control "no-cache, no-store, must-revalidate"
-  Header set Pragma "no-cache"
-  Header set Expires 0
-  Header set Accept-Ranges "bytes"
+  # Header set Cache-Control "no-cache, no-store, must-revalidate"
+  # Header set Pragma "no-cache"
+  # Header set Expires 0
+  # Header set Accept-Ranges "bytes"
 </IfModule>
 
 #ENABLE CACHING
 <IfModule mod_expires.c>
-  #  ExpiresActive On
-  #  ExpiresDefault "access plus 10 days"
-  #  ExpiresByType text/css "access plus 1 week"
-  #  ExpiresByType text/plain "access plus 1 month"
-  #  ExpiresByType image/gif "access plus 1 month"
-  #  ExpiresByType image/png "access plus 1 month"
-  #  ExpiresByType image/jpeg "access plus 1 month"
-  #  ExpiresByType image/svg+xml "access plus 1 month"
-  #  ExpiresByType application/javascript "access plus 1 week"
-  #  ExpiresByType application/x-icon "access plus 1 year"
+  ExpiresActive On
+  ExpiresDefault "access plus 10 days"
+  ExpiresByType text/css "access plus 1 week"
+  ExpiresByType text/plain "access plus 1 week"
+  ExpiresByType image/gif "access plus 6 month"
+  ExpiresByType image/png "access plus 6 month"
+  ExpiresByType image/jpeg "access plus 6 month"
+  ExpiresByType image/webp "access plus 6 month"
+  ExpiresByType image/avif "access plus 6 month"
+  ExpiresByType image/svg+xml "access plus 1 month"
+  ExpiresByType application/javascript "access plus 1 week"
+  ExpiresByType application/x-icon "access plus 1 year"
 </IfModule>

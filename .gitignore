@@ -9,6 +9,7 @@ php-error.log*
 *.sublime-project
 *.sublime-workspace
 stats.json
+.phpunit
 
 ### Node ###
 .tmp
@@ -70,7 +71,19 @@ Network Trash Folder
 Temporary Items
 .apdisk
 
-www/minimalarchive/var/*
-www/assets/images/*
-www/meta.txt
-www/images/*
+vendor
+node_modules
+
+# phpunit
+.phpunit.result.cache
+.phpunit.cache
+phpunit
+phpunit.phar
+/www/minimalarchive/phpunit
+build/
+
+/www/assets/images/*
+/www/images/
+/www/var/
+/www/minimalarchive/var/
+/www/meta.txt

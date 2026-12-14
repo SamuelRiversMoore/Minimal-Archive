@@ -1,0 +1,95 @@
+#!/usr/bin/env php
+<?php
+
+function error(string $message): void
+{
+    echo "MinimalArchive ERROR: $message\n";
+    exit(1);
+}
+
+require_once __DIR__ . '/../minimalarchive/engine/constants.php';
+
+$scriptDir  = __DIR__;
+$packageDir = dirname($scriptDir);
+$projectRoot = findProjectRoot($scriptDir);
+
+if (!is_dir($projectRoot) || !is_writable($projectRoot)) {
+    error("Project root '$projectRoot' is not accessible or writable.");
+}
+
+$expectedFiles = ['assets', 'minimalarchive', 'index.php'];
+foreach ($expectedFiles as $file) {
+    if (!file_exists($packageDir . '/' . $file)) {
+        error("Required file/folder '$file' not found in package at '$packageDir'. Package may be incomplete.");
+    }
+}
+
+// Detect mode: var/ is only ever created by this script, so its absence means first install.
+$isUpdate = is_dir($projectRoot . '/var');
+
+echo "MinimalArchive: " . ($isUpdate ? "Updating" : "Installing") . "...\n";
+
+$errors = [];
+
+if (!is_dir($projectRoot . '/images')) {
+    if (!@mkdir($projectRoot . '/images', 0755, true)) {
+        $errors[] = "Failed to create images/ directory";
+    } else {
+        echo "  Created images/\n";
+    }
+} else {
+    echo "  images/ already exists, skipping\n";
+}
+
+if (!is_dir($projectRoot . '/var')) {
+    if (!@mkdir($projectRoot . '/var', 0755, true)) {
+        $errors[] = "Failed to create var/ directory";
+    } else {
+        echo "  Created var/\n";
+    }
+} else {
+    echo "  var/ already exists, skipping\n";
+}
+
+$varAccessFile = $projectRoot . '/var/.htaccess';
+if (is_dir($projectRoot . '/var') && !file_exists($varAccessFile)) {
+    if (@file_put_contents($varAccessFile, VAR_FOLDER_ACCESS_RULES) === false) {
+        $errors[] = "Failed to protect var/ with an .htaccess file";
+    } else {
+        echo "  Protected var/ with .htaccess\n";
+    }
+}
+
+if (!empty($errors)) {
+    echo "\nMinimalArchive: Setup failed:\n";
+    foreach ($errors as $err) {
+        echo "  - $err\n";
+    }
+    exit(1);
+}
+
+echo "MinimalArchive: Install complete!\n";
+exit(0);
+
+/**
+ * Walks up from $scriptDir to find the Composer project root.
+ */
+function findProjectRoot(string $scriptDir): string
+{
+    if (str_contains($scriptDir, '/vendor/')) {
+        return explode('/vendor/', $scriptDir, 2)[0];
+    }
+
+    $current = $scriptDir;
+    for ($i = 0; $i < 10; $i++) {
+        if (file_exists($current . '/vendor/autoload.php') || file_exists($current . '/composer.json')) {
+            return $current;
+        }
+        $parent = dirname($current);
+        if ($parent === $current) break;
+        $current = $parent;
+    }
+
+    error("Could not determine project root from '$scriptDir'.");
+    return "";
+}

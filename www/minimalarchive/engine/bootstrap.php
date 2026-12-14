@@ -1,30 +1,25 @@
 <?php
-define('minimalarchive', true);
+require_once 'constants.php';
 
-define('DS', DIRECTORY_SEPARATOR);
-define('ROOT_FOLDER', __DIR__ . DS . '../..');
-define('BASE_FOLDER', __DIR__ . DS . '..');
+$secureCookie = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+    || ((int) ($_SERVER['SERVER_PORT'] ?? 0) === 443);
 
-define('ASSETS_FOLDER', ROOT_FOLDER . DS . 'assets');
-define('DEFAULT_IMAGEFOLDER', ROOT_FOLDER . DS . 'images');
-define('DEFAULT_METAFILE', ROOT_FOLDER . DS . 'meta.txt');
-
-define('TRANSLATIONS_FOLDER', BASE_FOLDER . DS . 'translations');
-define('VAR_FOLDER', BASE_FOLDER . DS . 'var');
-
-define('DEFAULT_ACCOUNTFILE', VAR_FOLDER . DS . '.account');
-define('DEFAULT_SESSIONSFILE', VAR_FOLDER . DS . '.sessions');
-define('DEFAULT_LOGFILE', VAR_FOLDER . DS . 'debug.log');
-
-define('ROOT_URL', trim(substr($_SERVER['SCRIPT_NAME'], 0, strrpos($_SERVER['SCRIPT_NAME'], '/')), '/'));
-
-// In hours
-define('SESSION_MAXDURATION', 2);
-
+ini_set('session.use_strict_mode', '1');
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'domain' => '',
+    'secure' => $secureCookie,
+    'httponly' => true,
+    'samesite' => 'Strict'
+]);
 session_start();
 
 include_once 'functions.php';
 include_once 'class_loader.php';
+
+protect_var_folder();
 
 // order matters
 new Router(array(

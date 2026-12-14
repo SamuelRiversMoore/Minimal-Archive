@@ -12,77 +12,135 @@ const getCsrfToken = (domNode) => {
   }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  const bgColorBtnSelector = document.querySelector('#bg_color')
-  const textColorBtnSelector = document.querySelector('#text_color')
-  const fontfamilyBtnSelector = document.querySelector('#font_family')
-  const saveBtnSelector = document.querySelector('.editbutton.save')
-  const cancelBtnSelector = document.querySelector('.editbutton.cancel')
-  const previewBtnSelector = document.querySelector('.editbutton.preview')
+/**
+ * Enables mouse/pen drag-to-scroll on a horizontally scrollable element.
+ * Touch scrolling is left to the browser for native momentum.
+ * @param {Element} scroller
+ */
+const enableDragScroll = (scroller) => {
+  if (!scroller) return
 
-  ;(() => new Loader())()
+  let pointerId = null
+  let startX = 0
+  let startScroll = 0
+  let moved = false
+  let suppressClick = false
+
+  const stop = () => {
+    scroller.classList.remove('is-dragging')
+    pointerId = null
+    moved = false
+  }
+
+  scroller.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'touch') return
+    if (event.button !== 0) return
+    pointerId = event.pointerId
+    startX = event.clientX
+    startScroll = scroller.scrollLeft
+    moved = false
+    suppressClick = false
+  })
+
+  scroller.addEventListener('pointermove', (event) => {
+    if (pointerId === null || event.pointerId !== pointerId) return
+    const delta = event.clientX - startX
+    if (!moved && Math.abs(delta) > 4) {
+      moved = true
+      scroller.classList.add('is-dragging')
+      scroller.setPointerCapture?.(pointerId)
+    }
+    if (!moved) return
+    event.preventDefault()
+    scroller.scrollLeft = startScroll - delta
+  })
+
+  const end = (event) => {
+    if (pointerId === null) return
+    if (event && event.pointerId !== pointerId) return
+    if (moved) {
+      // Swallow the click that follows a drag so tools do not activate.
+      suppressClick = true
+      setTimeout(() => {
+        suppressClick = false
+      }, 0)
+    }
+    stop()
+  }
+
+  scroller.addEventListener('pointerup', end)
+  scroller.addEventListener('pointercancel', end)
+  scroller.addEventListener('pointerleave', end)
+  scroller.addEventListener('click', (event) => {
+    if (suppressClick) {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+  }, true)
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  ; (() => new Loader())()
   const editor = new Editor({
-    bgColor: bgColorBtnSelector.value,
-    textColor: textColorBtnSelector.value,
-    onUpdate: (newState, oldState) => {
-      bgColorBtnSelector.value = newState.bgcolor
-      bgColorBtnSelector.nextSibling.innerHTML = newState.bgcolor
-      textColorBtnSelector.value = newState.textcolor
-      textColorBtnSelector.nextSibling.innerHTML = newState.textcolor
+    bgColor: bg_color.value,
+    textColor: text_color.value,
+    onUpdate: (newState) => {
+      bg_color.value = newState.bgcolor
+      text_color.value = newState.textcolor
+    }
+  })
+
+  // Undo: restore the last saved state.
+  editor.addButton({
+    domNode: cancelbtn,
+    callback: () => {
+      editor.actionCancel()
     }
   })
 
   // Save button
   editor.addButton({
-    domNode: saveBtnSelector,
+    domNode: savebtn,
     callback: () => {
-      editor.actionSave(getCsrfToken(saveBtnSelector))
+      editor.actionSave(getCsrfToken(savebtn))
     },
-    csrf_token: getCsrfToken(saveBtnSelector)
+    csrf_token: getCsrfToken(savebtn)
   })
 
-  // Cancel button
+  // Exit button
   editor.addButton({
-    domNode: cancelBtnSelector,
-    callback: () => {
-      editor.actionCancel(getCsrfToken(cancelBtnSelector))
-    },
-    csrf_token: getCsrfToken(cancelBtnSelector)
-  })
-
-  // Preview button
-  editor.addButton({
-    domNode: previewBtnSelector,
+    domNode: previewbtn,
     callback: () => { window.location = baseUrl() },
-    csrf_token: getCsrfToken(previewBtnSelector)
+    csrf_token: getCsrfToken(previewbtn)
   })
 
   // Background color selector
   editor.addButton({
-    domNode: bgColorBtnSelector,
+    domNode: bg_color,
     type: 'input',
     callback: (e) => {
       editor.bgColor = e.target.value
-      e.target.nextSibling.innerHTML = editor.bgColor
     }
   })
 
   // Text color selector
   editor.addButton({
-    domNode: textColorBtnSelector,
+    domNode: text_color,
     type: 'input',
     callback: (e) => {
       editor.textColor = e.target.value
-      e.target.nextSibling.innerHTML = editor.textColor
     }
   })
 
   // Font family selector
   editor.addButton({
-    domNode: fontfamilyBtnSelector,
+    domNode: font_family,
     type: 'input',
     callback: (e) => {
       editor.fontFamily = e.target.value
     }
   })
+
+  // Horizontal drag-scroll for the tool row.
+  enableDragScroll(document.querySelector('.editor-dock__scroller'))
 })

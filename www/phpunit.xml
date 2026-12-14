@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="minimalarchive/tests/bootstrap.php"
+         colors="true"
+         cacheDirectory=".phpunit.cache"
+         failOnWarning="true"
+         failOnRisky="true">
+    <testsuites>
+        <testsuite name="Minimal Archive">
+            <directory>minimalarchive/tests</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>

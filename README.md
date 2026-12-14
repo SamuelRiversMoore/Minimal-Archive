@@ -28,7 +28,7 @@ A minimal php/javascript tool to display images on a web page.
 
 ```
 Production:
-php >= 7.0
+php >= 8.1
 
 Developpement:
 node
@@ -41,6 +41,15 @@ php server
 2. Upload the contents of the folder (or the `./www` folder if you chose to clone the project) to your web space. Make sure the folder is writable.
 3. Head to `{your-url}/install`.
 4. Enjoy `{your-url}` on any device (+ keyboard navigation).
+
+### Nginx
+
+The `.htaccess` files only protect private data on Apache. On nginx, deny access to the folders that hold accounts, sessions and tokens:
+
+```nginx
+location ~ (^|/)\. { deny all; }
+location ~ ^/(var|minimalarchive/var)(/|$) { deny all; }
+```
 
 ## Usage
 1. Head to `{your-url}/edit` with your email and password.
@@ -99,9 +108,13 @@ If you plan to edit the javascript, you may have to compile it. A simple way to 
 npx rollup ./src/js/index.js --file www/assets/js/index.js --format iife -w
 npx rollup ./src/js/edit.js --file www/assets/js/edit.js --format iife -w
 
+# Reduce filesize a little:
+npx rollup ./src/js/index.js --format iife --file temp.js
+npx uglify-js temp.js -o ./www/assets/js/index.js
+
 # sass files
 # this compiles everything you need
-sass --watch src/css:www/assets/css
+npx sass --watch src/css:www/assets/css
 ```
 
 ## Extra

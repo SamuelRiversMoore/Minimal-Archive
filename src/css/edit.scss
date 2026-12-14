@@ -1,30 +1,29 @@
-@import './common/common';
+@use "common/common";
+@use "common/variables";
+@use "common/fonts";
 
-@import './modules/modal';
-@import './modules/notice';
-@import './modules/buttons';
-@import './modules/controls';
-@import './modules/loader';
+@use "modules/modal";
+@use "modules/notice";
+@use "modules/buttons";
+@use "modules/controls";
+@use "modules/loader";
+@use "modules/toast";
 
-@import './components/Gallery';
-@import './components/Header';
-@import './components/Footer';
+@use "components/Gallery";
+@use "components/Header";
+@use "components/Footer";
 
 body {
   background: pink;
-  padding-left: $sidebarWidth;
   min-height: 100%;
-  transition: padding-left 0.2s ease-in-out;
-  @media screen and (max-width: $mobileBreakPoint) {
-    padding-left: 0;
-  }
 }
 
 main {
   position: relative;
   height: 100%;
   padding-left: 20px;
-  @media screen and (max-width: $mobileBreakPoint) {
+  padding-bottom: 180px;
+  @media screen and (max-width: variables.$mobileBreakPoint) {
     padding-left: 0;
   }
 }
@@ -66,9 +65,9 @@ main {
 #drop-area {
   position: fixed;
   top: 0;
-  left: $sidebarWidth;
+  left: 0;
   height: 100%;
-  width: calc(100% - #{$sidebarWidth});
+  width: 100%;
   z-index: -1;
   opacity: 0;
   background: rgb(51, 51, 51);
@@ -91,7 +90,48 @@ main {
   cursor: text;
 }
 
-.pure-button {
-  font-family: $defaultFont;
+/* Drag-to-reorder (editor only) */
+.Image__container[draggable="true"] {
+  cursor: grab;
 }
 
+.Image--dragging {
+  opacity: 0.5;
+  cursor: grabbing;
+}
+
+.pure-button {
+  font-family: variables.$defaultFont;
+}
+
+/* Keep toasts clear of the fixed bottom dock */
+.Toast__container {
+  bottom: 175px;
+
+  @media screen and (max-width: variables.$mobileBreakPoint) {
+    bottom: 165px;
+  }
+}
+
+/* Default state */
+.button--revert {
+  display: none;
+}
+
+.button--delete {
+  display: inline-block;
+}
+
+/* Deleted state */
+.Image--deleted .button--delete {
+  display: none;
+}
+
+.Image--deleted .button--revert {
+  display: inline-block;
+}
+
+/* Optional: Visual feedback for the image itself */
+.Image--deleted img {
+  opacity: 0.6;
+}

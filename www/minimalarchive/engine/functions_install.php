@@ -8,18 +8,22 @@ if (!defined('minimalarchive')) {
  * @param  array $args
  * @return array
  */
-function get_sanitizedform($args)
+function get_sanitizedform(array $args): array
 {
-    return (is_array($args) && count($args)) ? array(
+    if (!count($args)) {
+        return [];
+    }
+    return [
         'email' => isset($args['email']) ? sanitize_email($args['email']) : null,
         'password' => isset($args['password']) ? sanitize_password($args['password']) : null,
         'title' => isset($args['title']) ? sanitize_text($args['title']) : null,
-        'imagesfolder' => isset($args['imagesfolder']) ? rtrim(ltrim(sanitize_text($args['imagesfolder']), '/')) : pathinfo(DEFAULT_IMAGEFOLDER, PATHINFO_FILENAME),
+        'imagesfolder' => sanitize_image_folder($args['imagesfolder'] ?? $args['imagefolder'] ?? null),
         'description' => isset($args['description']) ? sanitize_text($args['description']) : null,
         'note' => isset($args['note']) ? sanitize_text($args['note']) : null,
-        'favicon' => isset($_FILES['favicon']) && strlen($_FILES['favicon']['name'])? $_FILES['favicon'] : null,
+        'sortorder' => isset($args['sortorder']) && in_array($args['sortorder'], ['asc', 'desc', 'custom']) ? $args['sortorder'] : 'asc',
+        'favicon' => isset($_FILES['favicon']) && strlen($_FILES['favicon']['name']) ? $_FILES['favicon'] : null,
         'socialimage' => isset($_FILES['socialimage']) && $_FILES['socialimage']['name'] ? $_FILES['socialimage'] : null,
-    ) : array();
+    ];
 }
 
 /**
@@ -37,7 +41,7 @@ function check_form($args)
     );
     foreach ($required as $item) {
         if (null === $args[$item]) {
-            throw new Exception("no_${item}", 1);
+            throw new Exception("no_$item", 1);
         }
     }
     try {
@@ -76,19 +80,14 @@ function check_form($args)
 function create_accountfile($email, $password)
 {
     try {
-        $dir = VAR_FOLDER;
-        $filename = DEFAULT_ACCOUNTFILE;
-        $hashedPass = password_hash($password, PASSWORD_DEFAULT);
-        $hashedEmail = password_hash($email, PASSWORD_DEFAULT);
-        if (!file_exists($dir)) {
-            mkdir($dir, 0755, true);
-        }
-        if (file_exists($filename)) {
+        if (file_exists(DEFAULT_ACCOUNTFILE)) {
             throw new Exception("account_exists", 1);
         }
-        $file = fopen($filename, "w");
-        fwrite($file, $hashedEmail. "\n");
-        fwrite($file, $hashedPass . "\n");
+        ensure_var_folder();
+        $hashedPass = password_hash($password, PASSWORD_DEFAULT);
+        $hashedEmail = password_hash($email, PASSWORD_DEFAULT);
+        $file = fopen(DEFAULT_ACCOUNTFILE, "w");
+        fwrite($file, "$hashedEmail\n$hashedPass");
         fclose($file);
         return true;
     } catch (Exception $e) {
@@ -122,9 +121,9 @@ function create_metafile($args)
         foreach ($args as $key => $value) {
             if (!in_array($key, $exclusion)) {
                 if (in_array($key, $images) && $args[$key]) {
-                    fwrite($file, $key . ": " . $key . "." . pathinfo($args[$key]['name'], PATHINFO_EXTENSION)."\n");
+                    fwrite($file, $key . ": " . $key . "." . pathinfo($args[$key]['name'], PATHINFO_EXTENSION) . "\n");
                 } else {
-                    fwrite($file, "${key}: ${value}\n");
+                    fwrite($file, "$key: $value\n");
                 }
             }
         }

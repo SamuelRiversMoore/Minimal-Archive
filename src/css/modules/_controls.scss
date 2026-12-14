@@ -1,198 +1,230 @@
-.controls {
-  font-family: $defaultFont;
+@use "../common/variables";
+
+/* Top-right mode indicator */
+.edit-mode-pill {
+  position: fixed;
+  top: 1em;
+  right: 1em;
+  z-index: 95;
+  font-family: "Arcadia Textbook","SF Mono","Arcadia","Zwizz","Fira Code","IBM Plex Mono",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen,Ubuntu,Cantarell,"Open Sans","Helvetica Neue",sans-serif;
+  font-size: 0.7em;
+  font-weight: 600;
+  color: #333;
+  background: rgba(255, 215, 0, 1);
+  padding: 0.6em 1em;
+  pointer-events: none;
   -webkit-user-select: none;
   user-select: none;
-  width: $sidebarWidth;
-  height: 100%;
+  text-transform: uppercase;
+  border: 1px solid #333;
+}
+
+/* Fixed bottom dock: transparent container, only the chips have a surface */
+.editor-dock {
   position: fixed;
-  overflow-y: auto;
-  top: 0;
+  right: 0;
+  bottom: 0;
   left: 0;
+  z-index: 80;
+  font-family: variables.$defaultFont;
+  background: none;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  padding: 0 0 max(12px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  font-size: 16px;
-  line-height: 1.6em;
-  z-index: 1;
-  background: $sidebarBackground;
-  cursor: default;
-  transition: left 0.2s ease-in-out, opacity 0.2s ease-in-out;
+  gap: 10px;
+}
 
-  @media screen and (max-width: $mobileBreakPoint) {
-    left: -100%;
-    width: 100%;
+.editor-dock__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: max-content;
+  max-width: 100%;
+  padding: 0 14px;
+  pointer-events: auto;
+}
+
+.editor-dock__scroller {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  cursor: grab;
+  pointer-events: auto;
+  padding: 0 14px 2px;
+
+  &::-webkit-scrollbar {
+    display: none;
   }
 
-  .controls__title {
-    font-size: 16px;
-    color: whitesmoke;
-    font-weight: bold;
-    text-align: center;
-    padding: 30px 0 30px;
-    display: block;
-    border-bottom: 1px solid #666;
-    position: -webkit-sticky;
-    position: sticky;
-    top: 0;
-    background-color: $sidebarBackground;
-    z-index: 1;
-    @media screen and (max-width: $mobileBreakPoint) {
-      color: $sidebarBackground;
-    }
-  }
+  &.is-dragging {
+    cursor: grabbing;
 
-  .controls__buttons {
-    flex: 1
-  }
-
-  .controls__footer {
-    color: #9b9b9b;
-    font-size: 12px;
-    line-height: 1.2em;
-    background-color: $sidebarBackground;
-
-    .controls__footer__note {
-      padding: 20px 10px;
-      text-align: center;
-    }
-    .controls__footer__buttons {
-      display: flex;
-      border-top: 1px solid #666;
-      .editbutton {
-        border-radius: 0;
-        flex: 1;
-        border-bottom: 0;
-        border-right: 1px solid #666;
-        &:last-child {
-          border-right: none;
-        }
-      }
-      .editbutton__icon {
-        flex: 1;
-      }
-      .editbutton__content {
-        flex: 1;
-      }
-    }
-  }
-
-  .editbutton {
-    margin: 0;
-    overflow: hidden;
-    color: silver;
-    background: none;
-    padding: 20px;
-    border-radius: 3px;
-    text-align: left;
-    border-bottom: 1px solid #666;
-    display: flex;
-    .editbutton__icon {
-      flex: 1;
-      font-size: 20px;
-      text-align: center;
-    }
-    .editbutton__content {
-      flex: 3;
-    }
-    &.upload {
-      cursor: pointer;
-      position: relative;
-      input[type='file'] {
-        opacity: 0;
-        position: absolute;
-        overflow: hidden;
-        top: 0;
-        height: 100%;
-        width: 100%;
-        cursor: pointer;
-      }
-    }
-    &.clickable {
-      cursor: pointer;
-    }
-    &:hover {
-      background: rgb(116, 113, 120);
-      color: whitesmoke;
-    }
-  }
-
-  .editbutton__label {
-    display: flex;
-    flex-direction: row;
-    span {
-      flex: 1;
-    }
-    .icon {
-      flex: 0.45;
-    }
-  }
-
-  .editbutton__submenu {
-    padding: 1.5em 1em 0 0;
-    border-radius: 3px;
-    font-size: 0.7em;
-    input[type="color"] {
-      cursor: pointer;
-      margin-right: 1.5em;
-    }
-    label {
-      cursor: pointer;
+    .dock-tool,
+    .dock-action {
+      pointer-events: none;
     }
   }
 }
 
-
-.controls__mobile-toggle {
-  z-index: 90;
-  transition: all 0.2s ease-in-out;
-  opacity: 0;
-  visibility: hidden;
-  @media screen and (max-width: $mobileBreakPoint) {
-    top: 15px;
-    opacity: 1;
-    visibility: visible;
-  }
-  div {
-    border-radius: 3px;
-    padding: 15px 20px;
-    font-size: 14px;
-    display: inline-block;
-    cursor: pointer;
-    box-shadow: 0 0 10px #787878;
-    position: fixed;
-    top: 20px;
-    text-align: center;
-    left: 50%;
-    z-index: 90;
-    transform: translate(-50%, 0);
-  }
+.editor-dock__tools {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 10px;
+  width: max-content;
+  padding-bottom: 2px;
 }
 
-.controls__toggle {
-  position: absolute;
-  top: -7px;
-  left: -5px;
-  opacity: 0; /* hide this */
-  z-index: 2; /* and place it over the hamburger */
+/* Action pills (Undo / Save / Exit) */
+.dock-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 0.3em 0.4em;
+  font-size: 0.9em;
+  line-height: 1;
+  color: #fff;
+  background: rgb(115, 115, 115);
   cursor: pointer;
-  -webkit-touch-callout: none;
-}
+  transition: background-color .15s ease,transform .15s ease;
 
-.controls__toggle:checked ~.controls {
-  left: 0;
-}
-
-.controls__mobile-toggle--open {
-  display: inline-block !important;
-}
-.controls__mobile-toggle--close {
-  display: none !important;
-}
-
-.controls__toggle:checked ~label {
-  .controls__mobile-toggle--open {
-    display: none !important;
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
   }
-  .controls__mobile-toggle--close {
-    display: inline-block !important;
+
+  .dock-action__icon {
+    font-size: 1.2em;
+    line-height: 1;
+  }
+
+  &.dock-action--save {
+    background: rgba(28, 132, 78, 1);
+  }
+
+  &.dock-action--exit {
+    background: rgb(115, 115, 115);
+  }
+}
+
+/* Tool chips */
+.dock-tool {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: row;
+  gap: 7px;
+  padding: 0.3em 0.4em;
+  color: #333;
+  background: #fff;
+  border-radius: 0;
+  font-weight: normal;
+}
+
+.dock-tool__head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.dock-tool__icon {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.dock-tool__label {
+  font-size: 1em;
+  font-weight: normal;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.dock-tool__control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dock-tool input[type="color"] {
+  flex: 0 0 auto;
+  width: 1.6em;
+  height: 1.6em;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+
+  &::-webkit-color-swatch-wrapper {
+    padding: 2px;
+  }
+
+  &::-webkit-color-swatch {
+    border: 0;
+    border-radius: 5px;
+  }
+
+  &::-moz-color-swatch {
+    border: 0;
+    border-radius: 5px;
+  }
+}
+
+.dock-tool select {
+  max-width: 150px;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 7px;
+  font-family: variables.$defaultFont;
+  font-size: 12px;
+  line-height: 1.2;
+  background-color: rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+
+  option {
+    color: #222;
+    background: #fff;
+  }
+}
+
+/* Upload chip: the file input covers the whole chip */
+.dock-tool--upload {
+  cursor: pointer;
+
+  #file-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  &:focus-within {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+}
+@media screen and (max-width: variables.$mobileBreakPoint) {
+  .editor-dock__actions,
+  .editor-dock__scroller {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .dock-tool {
+    min-width: 108px;
+    padding: 9px 10px;
   }
 }
