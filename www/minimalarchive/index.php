@@ -70,7 +70,7 @@ try {
             <section class="title"><?= $title ?></section>
         </header>
         <main>
-            <section class="Gallery">
+            <section class="Gallery" data-sort-order="<?= htmlspecialchars($sortorder, ENT_QUOTES, 'UTF-8') ?>">
                 <?php
                 if ($images && count($images) > 0) {
                     foreach ($images as $image) {

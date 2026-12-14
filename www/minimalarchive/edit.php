@@ -284,7 +284,7 @@ if ($access_granted):
                     <section class="title" contenteditable='true'><?= $title ?></section>
                 </header>
 
-                <section class="Gallery">
+                <section class="Gallery" data-sort-order="<?= htmlspecialchars($sortorder, ENT_QUOTES, 'UTF-8') ?>">
                     <?php
                     foreach ($images as $image) {
                         $rawImage = htmlspecialchars_decode($image, ENT_QUOTES);

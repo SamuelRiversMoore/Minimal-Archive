@@ -52,8 +52,12 @@ class Gallery {
     }
 
     this._images = this._initializeImages(imageSelector, active);
-    this._imagesBackup = [...this._images];
     this._lazyload = new LazyLoad({ elements_selector: lazyloadSelector });
+
+    const initialSortOrder =
+      options?.sortOrder ?? this._gallery?.dataset?.sortOrder ?? null;
+    this.sortImages(initialSortOrder);
+    this._imagesBackup = [...this._images];
 
     this[active ? "activate" : "deactivate"](true);
   }
@@ -121,6 +125,23 @@ class Gallery {
   // ---------------------------------------------------------------------------
   // Image management
   // ---------------------------------------------------------------------------
+
+  /**
+   * Sorts current images in place and reorders DOM.
+   * @param {string} sortOrder "asc" | "desc" | "custom"
+   */
+  sortImages(sortOrder = "asc") {
+    if (sortOrder !== "asc" && sortOrder !== "desc") return;
+    const collator = new Intl.Collator("en", {
+      numeric: true,
+      sensitivity: "base",
+    });
+    this._images.sort((a, b) => {
+      const cmp = collator.compare(a.filename ?? "", b.filename ?? "");
+      return sortOrder === "desc" ? -cmp : cmp;
+    });
+    this._images.forEach((image) => this._gallery?.appendChild(image.dom));
+  }
 
   /**
    * Replaces the gallery contents from a plain data array.
@@ -209,7 +230,19 @@ class Gallery {
     const match = this._imagesBackup.find((img) => img.id === id);
     if (match) {
       match.dom.classList.remove("Image--markedfordeletion");
-      this._images.push(match);
+      const backupIndex = this._imagesBackup.findIndex((img) => img.id === id);
+      let insertAt = this._images.length;
+      for (let i = backupIndex + 1; i < this._imagesBackup.length; i++) {
+        const idx = this._images.findIndex(
+          (img) => img.id === this._imagesBackup[i].id,
+        );
+        if (idx !== -1) {
+          insertAt = idx;
+          break;
+        }
+      }
+      this._images.splice(insertAt, 0, match);
+      this._images.forEach((img) => this._gallery?.appendChild(img.dom));
     }
     return this._images;
   }

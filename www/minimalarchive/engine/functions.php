@@ -213,9 +213,9 @@ function getImagesInFolder(?string $folder = null, string $order = 'asc')
         }
         usort($images, function ($a, $b) use ($order) {
             if ($order === 'desc') {
-                return strcasecmp($b, $a);
+                return strnatcasecmp($b, $a);
             }
-            return strcasecmp($a, $b);
+            return strnatcasecmp($a, $b);
         });
         return $images;
     } catch (Exception $e) {
@@ -420,7 +420,7 @@ function order_images_by_names(array $images, array $names): array
     }
 
     $rest = array_values($remaining);
-    usort($rest, static fn ($a, $b): int => strcasecmp((string) $a, (string) $b));
+    usort($rest, static fn ($a, $b): int => strnatcasecmp((string) $a, (string) $b));
     return array_merge($ordered, $rest);
 }
 
